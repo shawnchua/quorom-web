@@ -98,10 +98,100 @@ documents_data.each do |doc_data|
   end.tap { |d| puts "    ✓ Document: #{d.title} (#{d.document_type})" }
 end
 
+# Create Templates
+puts "\n  Creating templates..."
+
+templates_data = [
+  {
+    name: "Standard Task",
+    type: "task",
+    category: "general",
+    content: { "title" => "New Task", "priority" => "medium", "description" => "Task description here" }
+  },
+  {
+    name: "Urgent Bug Fix",
+    type: "task",
+    category: "development",
+    content: { "title" => "Bug: ", "priority" => "urgent", "description" => "Critical bug that needs immediate attention" }
+  },
+  {
+    name: "Meeting Notes Template",
+    type: "document",
+    category: "general",
+    content: { "title" => "Meeting Notes - ", "document_type" => "note", "content" => "# Meeting Notes\n\n**Date:** \n\n**Attendees:** \n\n## Agenda\n\n## Notes\n\n## Action Items\n" }
+  },
+  {
+    name: "Standard Worker Config",
+    type: "config",
+    category: "setup",
+    content: { "max_concurrent_tasks" => 5, "poll_interval" => 300, "log_level" => "info" }
+  }
+]
+
+templates_data.each do |template_data|
+  Template.find_or_create_by!(name: template_data[:name], organization: org) do |t|
+    t.template_type = template_data[:type]
+    t.category = template_data[:category]
+    t.content = template_data[:content]
+    t.version = "1.0"
+    t.is_public = false
+  end.tap { |t| puts "    ✓ Template: #{t.name} (#{t.template_type})" }
+end
+
+# Create Setup Package
+puts "\n  Creating setup package..."
+
+setup_package = SetupPackage.find_or_create_by!(name: "Standard OpenClaw Setup", organization: org) do |sp|
+  sp.version = "1.0.0"
+  sp.description = "Standard setup package for OpenClaw workers"
+  sp.docker_compose_content = <<~YAML
+    version: '3.8'
+    services:
+      openclaw-worker:
+        image: openclaw/worker:latest
+        container_name: openclaw-worker
+        environment:
+          - API_BASE_URL=${API_BASE_URL}
+          - WORKER_API_KEY=${WORKER_API_KEY}
+          - WORKER_ID=${WORKER_ID}
+          - POLL_INTERVAL=${POLL_INTERVAL:-300}
+        volumes:
+          - ./config:/app/config
+          - ./logs:/app/logs
+        restart: unless-stopped
+        logging:
+          driver: "json-file"
+          options:
+            max-size: "10m"
+            max-file: "3"
+  YAML
+  sp.env_template = <<~ENV
+    # OpenClaw Worker Configuration
+    API_BASE_URL=http://localhost:3000/api/v1
+    WORKER_API_KEY=your-api-key-here
+    WORKER_ID=your-worker-id
+    POLL_INTERVAL=300
+    LOG_LEVEL=info
+  ENV
+  sp.config_files = {
+    "worker.yml" => "log_level: info\nmax_retries: 3\ntimeout: 30\n",
+    "tasks.yml" => "allowed_types:\n  - data_processing\n  - reporting\n  - automation\n"
+  }
+  sp.required_templates = Template.where(organization: org).limit(2).pluck(:id)
+  sp.is_active = true
+end
+
+puts "    ✓ Setup Package: #{setup_package.name} (v#{setup_package.version})"
+puts "      - Download URL: /api/v1/setup_packages/#{setup_package.id}/download"
+puts "      - Registration Token: #{setup_package.worker_registration_token[0..20]}..."
+
 puts "\n✅ Seeding complete!"
 puts "\nTo authenticate as a worker, use:"
 puts "  POST /api/v1/auth/authenticate"
 puts "  Body: { \"worker_id\": <id>, \"api_key\": \"<api_key>\" }"
+puts "\nTo register a new worker via setup package:"
+puts "  POST /api/v1/setup/register"
+puts "  Body: { \"registration_token\": \"#{setup_package.worker_registration_token}\", \"worker\": {\"name\": \"New Worker\", \"role\": \"executor\"} }"
 puts "\nAvailable workers for testing:"
 workers.each do |w|
   puts "  - #{w.name} (ID: #{w.id}, Role: #{w.role})"
