@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_13_022911) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_13_024028) do
   create_table "activities", force: :cascade do |t|
     t.string "action", null: false
     t.datetime "created_at", null: false
@@ -55,6 +55,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_022911) do
     t.index ["slug"], name: "index_organizations_on_slug"
   end
 
+  create_table "setup_packages", force: :cascade do |t|
+    t.json "config_files", default: {}
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.text "docker_compose_content"
+    t.integer "download_count", default: 0
+    t.text "env_template"
+    t.boolean "is_active", default: true
+    t.string "name", null: false
+    t.integer "organization_id", null: false
+    t.json "required_templates", default: []
+    t.text "setup_script"
+    t.datetime "updated_at", null: false
+    t.string "version", default: "1.0"
+    t.string "worker_registration_token"
+    t.index ["is_active"], name: "index_setup_packages_on_is_active"
+    t.index ["organization_id", "name"], name: "index_setup_packages_on_organization_id_and_name", unique: true
+    t.index ["organization_id"], name: "index_setup_packages_on_organization_id"
+    t.index ["worker_registration_token"], name: "index_setup_packages_on_worker_registration_token", unique: true
+  end
+
   create_table "tasks", force: :cascade do |t|
     t.integer "assignee_worker_id"
     t.datetime "completed_at"
@@ -76,6 +97,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_022911) do
     t.index ["organization_id", "priority"], name: "index_tasks_on_organization_id_and_priority"
     t.index ["organization_id", "status"], name: "index_tasks_on_organization_id_and_status"
     t.index ["organization_id"], name: "index_tasks_on_organization_id"
+  end
+
+  create_table "templates", force: :cascade do |t|
+    t.string "category", default: "general"
+    t.json "content", default: {}
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.boolean "is_public", default: false
+    t.string "name", null: false
+    t.integer "organization_id"
+    t.integer "parent_template_id"
+    t.string "template_type", null: false
+    t.datetime "updated_at", null: false
+    t.integer "usage_count", default: 0
+    t.string "version", default: "1.0"
+    t.index ["category"], name: "index_templates_on_category"
+    t.index ["is_public"], name: "index_templates_on_is_public"
+    t.index ["organization_id", "name"], name: "index_templates_on_organization_id_and_name"
+    t.index ["organization_id"], name: "index_templates_on_organization_id"
+    t.index ["parent_template_id"], name: "index_templates_on_parent_template_id"
+    t.index ["template_type"], name: "index_templates_on_template_type"
   end
 
   create_table "users", force: :cascade do |t|
@@ -116,9 +158,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_022911) do
     t.string "name"
     t.integer "organization_id", null: false
     t.string "role"
+    t.integer "setup_package_id"
     t.string "status"
     t.datetime "updated_at", null: false
     t.index ["organization_id"], name: "index_workers_on_organization_id"
+    t.index ["setup_package_id"], name: "index_workers_on_setup_package_id"
   end
 
   add_foreign_key "activities", "organizations"
@@ -127,9 +171,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_022911) do
   add_foreign_key "documents", "documents", column: "parent_id"
   add_foreign_key "documents", "organizations"
   add_foreign_key "documents", "workers"
+  add_foreign_key "setup_packages", "organizations"
   add_foreign_key "tasks", "organizations"
   add_foreign_key "tasks", "workers", column: "assignee_worker_id"
   add_foreign_key "tasks", "workers", column: "creator_worker_id"
+  add_foreign_key "templates", "organizations"
+  add_foreign_key "templates", "templates", column: "parent_template_id"
   add_foreign_key "users", "organizations"
   add_foreign_key "workers", "organizations"
+  add_foreign_key "workers", "setup_packages"
 end

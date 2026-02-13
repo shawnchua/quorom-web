@@ -494,6 +494,206 @@ docker run -p 3000:3000 -e RAILS_ENV=production quorum
 5. Set up proper logging
 6. Configure background job workers
 
+## Templates System
+
+Create reusable templates for tasks, documents, and configurations.
+
+### Template Types
+- **task** - Task creation templates
+- **document** - Document creation templates  
+- **config** - Configuration templates
+- **workflow** - Workflow automation templates
+
+### Public vs Private Templates
+- **Public templates** - Available to all organizations (super admin only)
+- **Private templates** - Organization-specific
+
+### API Endpoints
+
+**List Templates:**
+```http
+GET /api/v1/templates
+Authorization: Bearer <jwt_token>
+```
+
+**Query Parameters:**
+- `type` - Filter by template type
+- `category` - Filter by category
+- `q` - Search by name/description
+- `sort` - Sort by (popular, recent)
+
+**List Public Templates:**
+```http
+GET /api/v1/templates/public
+```
+
+**Create Template:**
+```http
+POST /api/v1/templates
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+
+{
+  "template": {
+    "name": "Standard Task Template",
+    "description": "Template for creating standard tasks",
+    "template_type": "task",
+    "category": "onboarding",
+    "content": {
+      "title": "New Task",
+      "priority": "medium",
+      "description": "Task description"
+    },
+    "is_public": false
+  }
+}
+```
+
+**Fork a Template:**
+```http
+POST /api/v1/templates/:id/fork
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+
+{
+  "new_name": "My Custom Template"
+}
+```
+
+Copies a public template to your organization.
+
+## OpenClaw Distribution System
+
+Distribute OpenClaw worker setups to local PCs.
+
+### Setup Package Components
+- **Docker Compose** - Container orchestration
+- **Environment Template** - Configuration template
+- **Setup Script** - Automated installation
+- **Config Files** - Additional configuration
+- **Required Templates** - Templates to include
+
+### API Endpoints
+
+**List Setup Packages:**
+```http
+GET /api/v1/setup_packages
+Authorization: Bearer <jwt_token>
+```
+
+**Create Setup Package:**
+```http
+POST /api/v1/setup_packages
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+
+{
+  "setup_package": {
+    "name": "Standard Worker Setup",
+    "version": "1.0.0",
+    "description": "Standard setup for OpenClaw workers",
+    "docker_compose_content": "version: '3.8'...",
+    "env_template": "API_BASE_URL=...",
+    "config_files": {
+      "config.yml": "setting: value"
+    },
+    "required_templates": [1, 2, 3]
+  }
+}
+```
+
+**Download Setup Package:**
+```http
+GET /api/v1/setup_packages/:id/download
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+{
+  "docker_compose": "...",
+  "env_template": "...",
+  "config_files": {...},
+  "setup_script": "...",
+  "worker_registration_token": "...",
+  "package_info": {
+    "name": "Standard Worker Setup",
+    "version": "1.0.0"
+  }
+}
+```
+
+### Worker Registration Flow
+
+**1. Get Setup Config:**
+```http
+GET /api/v1/setup/config
+```
+
+**2. Download Package** (see above)
+
+**3. Register Worker:**
+```http
+POST /api/v1/setup/register
+Content-Type: application/json
+
+{
+  "registration_token": "token-from-download",
+  "worker": {
+    "name": "Local Worker 1",
+    "description": "Worker on local PC",
+    "role": "executor",
+    "capabilities": ["task_execution"]
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "message": "Worker registered successfully",
+  "worker": {
+    "id": 10,
+    "name": "Local Worker 1",
+    "role": "executor"
+  },
+  "api_key": "abc123...",
+  "token": "jwt-token...",
+  "endpoints": {
+    "api_base": "...",
+    "poll": "...",
+    "tasks": "..."
+  }
+}
+```
+
+### Local Setup Script Example
+
+After downloading, run on the local PC:
+
+```bash
+# Download setup package
+curl -o setup.json https://quorum.com/api/v1/setup_packages/1/download \
+  -H "Authorization: Bearer <admin_token>"
+
+# Extract and run setup
+./setup.sh
+
+# Register worker
+curl -X POST https://quorum.com/api/v1/setup/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "registration_token": "...",
+    "worker": {
+      "name": "Local Worker",
+      "role": "executor"
+    }
+  }'
+
+# Start worker
+docker-compose up -d
+```
+
 ## License
 
 MIT License - See LICENSE file for details.

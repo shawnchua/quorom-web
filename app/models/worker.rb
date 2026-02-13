@@ -1,5 +1,6 @@
 class Worker < ApplicationRecord
   belongs_to :organization
+  belongs_to :setup_package, optional: true
   has_many :created_tasks, class_name: "Task", foreign_key: "creator_worker_id", dependent: :nullify
   has_many :assigned_tasks, class_name: "Task", foreign_key: "assignee_worker_id", dependent: :nullify
   has_many :activities, dependent: :destroy

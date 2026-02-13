@@ -41,6 +41,29 @@ Rails.application.routes.draw do
         end
       end
 
+      # Templates System
+      resources :templates, except: [:new, :edit] do
+        member do
+          post :fork
+        end
+        collection do
+          get :public, to: "templates#public_templates"
+        end
+      end
+
+      # Setup Packages (OpenClaw Distribution)
+      resources :setup_packages, except: [:new, :edit] do
+        member do
+          get :download
+        end
+      end
+
+      # Setup endpoints (public for initial configuration)
+      namespace :setup do
+        get :config
+        post :register
+      end
+
       # Visibility (Cross-worker visibility)
       namespace :visibility do
         get :workers
