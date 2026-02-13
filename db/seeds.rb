@@ -1,0 +1,108 @@
+# This file should ensure the existence of records required to run the application in every environment (production,
+# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
+# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
+
+puts "Seeding Quorum application..."
+
+# Create a demo organization
+org = Organization.find_or_create_by!(slug: "demo-org") do |o|
+  o.name = "Demo Organization"
+  o.settings = {
+    "theme" => "default",
+    "notifications_enabled" => true,
+    "max_workers" => 100,
+    "max_tasks" => 1000
+  }
+end
+puts "  ✓ Organization: #{org.name}"
+
+# Create admin user
+admin_user = User.find_or_create_by!(email: "admin@quorum.local") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+  u.role = "org_admin"
+  u.organization = org
+  u.confirmed_at = Time.current
+end
+puts "  ✓ Admin User: #{admin_user.email} / password: password123"
+
+# Create sample workers
+workers_data = [
+  { name: "Orchestrator Alpha", role: "admin", status: "active", capabilities: ["task_management", "user_management", "reporting"] },
+  { name: "Scheduler Beta", role: "operator", status: "active", capabilities: ["task_scheduling", "assignment"] },
+  { name: "Executor Gamma", role: "executor", status: "idle", capabilities: ["task_execution", "data_processing"] },
+  { name: "Monitor Delta", role: "viewer", status: "active", capabilities: ["monitoring", "reporting"] },
+  { name: "Agent Epsilon", role: "executor", status: "active", capabilities: ["task_execution", "web_scraping"] }
+]
+
+workers = workers_data.map do |worker_data|
+  Worker.find_or_create_by!(name: worker_data[:name], organization: org) do |w|
+    w.assign_attributes(worker_data)
+  end.tap { |w| puts "  ✓ Worker: #{w.name} (#{w.role})" }
+end
+
+# Generate API keys for workers
+workers.each do |worker|
+  worker.generate_api_key unless worker.api_key_hash.present?
+end
+puts "  ✓ Generated API keys for all workers"
+
+# Create sample tasks
+tasks_data = [
+  { title: "Process daily reports", priority: "high", assignee: workers[2] },
+  { title: "Monitor system health", priority: "medium", assignee: workers[3] },
+  { title: "Scrape competitor pricing", priority: "low", assignee: workers[4] },
+  { title: "Update task schedules", priority: "medium", assignee: nil },
+  { title: "Generate weekly summary", priority: "urgent", assignee: workers[2] }
+]
+
+tasks_data.each_with_index do |task_data, index|
+  assignee = task_data.delete(:assignee)
+  Task.find_or_create_by!(title: task_data[:title], organization: org) do |t|
+    t.description = "This is a sample task for demonstration purposes."
+    t.priority = task_data[:priority]
+    t.status = ["pending", "in_progress", "completed"].sample
+    t.creator_worker = workers.sample
+    t.assignee_worker = assignee
+    t.due_date = [1.day.from_now, 3.days.from_now, 1.week.from_now].sample
+    t.started_at = t.status == "in_progress" ? Time.current : nil
+    t.completed_at = t.status == "completed" ? Time.current : nil
+  end.tap { |t| puts "  ✓ Task: #{t.title}" }
+end
+
+# Create sample documents
+puts "\n  Creating sample documents..."
+
+# Root folder
+root_folder = Document.find_or_create_by!(title: "Knowledge Base", organization: org, worker: workers[0]) do |d|
+  d.document_type = "folder"
+  d.slug = "knowledge-base"
+end
+puts "    ✓ Folder: #{root_folder.title}"
+
+# Child documents
+documents_data = [
+  { title: "Getting Started", type: "knowledge_base", parent: root_folder, content: "# Getting Started\n\nWelcome to Quorum!\n\n## Quick Start\n\n1. Authenticate your worker\n2. Poll for tasks\n3. Execute and report\n\n## API Reference\n\nSee the documentation for details." },
+  { title: "Task Execution Guide", type: "knowledge_base", parent: root_folder, content: "# Task Execution Guide\n\nThis guide covers best practices for executing tasks.\n\n## Workflow\n\n1. **Claim** the task\n2. **Execute** the work\n3. **Report** completion\n\n### Error Handling\n\nAlways report failures with detailed error messages." },
+  { title: "Daily Report - #{Date.today}", type: "report", parent: nil, content: "# Daily Report\n\n## Summary\n\nTasks completed: 5\nTasks pending: 3\n\n## Details\n\nAll systems operational." },
+  { title: "Meeting Notes", type: "note", parent: nil, content: "# Team Meeting Notes\n\n**Attendees:** Orchestrator Alpha, Scheduler Beta\n\n## Agenda\n\n- Review task backlog\n- Discuss new features\n- Assign priorities\n\n## Action Items\n\n- [ ] Update documentation\n- [ ] Deploy new workers" }
+]
+
+documents_data.each do |doc_data|
+  parent = doc_data.delete(:parent)
+  Document.find_or_create_by!(title: doc_data[:title], organization: org) do |d|
+    d.document_type = doc_data[:type]
+    d.parent = parent
+    d.worker = workers.sample
+    d.content = doc_data[:content]
+  end.tap { |d| puts "    ✓ Document: #{d.title} (#{d.document_type})" }
+end
+
+puts "\n✅ Seeding complete!"
+puts "\nTo authenticate as a worker, use:"
+puts "  POST /api/v1/auth/authenticate"
+puts "  Body: { \"worker_id\": <id>, \"api_key\": \"<api_key>\" }"
+puts "\nAvailable workers for testing:"
+workers.each do |w|
+  puts "  - #{w.name} (ID: #{w.id}, Role: #{w.role})"
+end
