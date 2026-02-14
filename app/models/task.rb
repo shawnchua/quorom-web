@@ -3,6 +3,7 @@ class Task < ApplicationRecord
   belongs_to :creator_worker, class_name: "Worker", optional: true
   belongs_to :assignee_worker, class_name: "Worker", optional: true
   has_many :activities, dependent: :nullify
+  has_many :comments, dependent: :destroy
 
   STATUSES = %w[pending in_progress completed failed].freeze
   PRIORITIES = %w[low medium high urgent].freeze

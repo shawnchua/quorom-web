@@ -50,7 +50,7 @@ end
 def default_env_template
   <<~ENV
     # OpenClaw Worker Configuration
-    API_BASE_URL=https://quorum.example.com/api/v1
+    API_BASE_URL=https://quorom.example.com/api/v1
     WORKER_API_KEY=your-api-key-here
     WORKER_ID=your-worker-id
     POLL_INTERVAL=300
@@ -73,7 +73,7 @@ def default_setup_script
 
     # Create environment file
     cat > .env << EOF
-    API_BASE_URL=https://quorum.example.com/api/v1
+    API_BASE_URL=https://quorom.example.com/api/v1
     EOF
 
     echo "Setup complete! Run 'docker-compose up -d' to start."

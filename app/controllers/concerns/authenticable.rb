@@ -31,7 +31,7 @@ module Authenticable
     return false if decoded.nil?
 
     @current_worker = Worker.find_by(id: decoded[:worker_id])
-    return false if @current_worker.nil? || @current_worker.offline?
+    return false if @current_worker.nil? || @current_worker.status == "offline"
 
     @current_organization = @current_worker.organization
     true
@@ -41,7 +41,8 @@ module Authenticable
 
   def authenticate_user
     # For Devise token-based auth or session
-    return false unless user_signed_in?
+    # Only available if Devise helpers are included
+    return false unless respond_to?(:user_signed_in?, true) && user_signed_in?
 
     @current_user = current_user
     @current_organization = @current_user.organization

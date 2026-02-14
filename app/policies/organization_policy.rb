@@ -5,7 +5,9 @@ class OrganizationPolicy < ApplicationPolicy
 
   def show?
     return true if user&.super_admin?
-    same_organization?
+    return worker&.organization_id == record.id if worker
+    return user&.organization_id == record.id if user
+    false
   end
 
   def create?

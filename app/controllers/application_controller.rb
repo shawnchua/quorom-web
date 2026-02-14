@@ -8,6 +8,11 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
   rescue_from ActionController::ParameterMissing, with: :parameter_missing
 
+  # Pundit uses this to determine the user context for policies
+  def pundit_user
+    current_worker || current_user
+  end
+
   private
 
   def user_not_authorized

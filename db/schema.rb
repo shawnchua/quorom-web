@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_13_024028) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_13_082342) do
   create_table "activities", force: :cascade do |t|
     t.string "action", null: false
     t.datetime "created_at", null: false
@@ -25,6 +25,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_024028) do
     t.index ["organization_id"], name: "index_activities_on_organization_id"
     t.index ["task_id"], name: "index_activities_on_task_id"
     t.index ["worker_id"], name: "index_activities_on_worker_id"
+  end
+
+  create_table "comments", force: :cascade do |t|
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.integer "organization_id", null: false
+    t.integer "task_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "worker_id", null: false
+    t.index ["organization_id", "created_at"], name: "index_comments_on_organization_id_and_created_at"
+    t.index ["organization_id"], name: "index_comments_on_organization_id"
+    t.index ["task_id", "created_at"], name: "index_comments_on_task_id_and_created_at"
+    t.index ["task_id"], name: "index_comments_on_task_id"
+    t.index ["worker_id"], name: "index_comments_on_worker_id"
+  end
+
+  create_table "conversation_participants", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "last_read_at"
+    t.datetime "updated_at", null: false
+    t.integer "worker_id", null: false
+    t.index ["conversation_id", "worker_id"], name: "index_conversation_participants_on_conv_and_worker", unique: true
+    t.index ["conversation_id"], name: "index_conversation_participants_on_conversation_id"
+    t.index ["worker_id"], name: "index_conversation_participants_on_worker_id"
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "organization_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id", "updated_at"], name: "index_conversations_on_organization_id_and_updated_at"
+    t.index ["organization_id"], name: "index_conversations_on_organization_id"
   end
 
   create_table "documents", force: :cascade do |t|
@@ -44,6 +77,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_024028) do
     t.index ["organization_id"], name: "index_documents_on_organization_id"
     t.index ["parent_id"], name: "index_documents_on_parent_id"
     t.index ["worker_id"], name: "index_documents_on_worker_id"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.text "content", null: false
+    t.integer "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "organization_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "worker_id", null: false
+    t.index ["conversation_id", "created_at"], name: "index_messages_on_conversation_id_and_created_at"
+    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["organization_id", "created_at"], name: "index_messages_on_organization_id_and_created_at"
+    t.index ["organization_id"], name: "index_messages_on_organization_id"
+    t.index ["worker_id"], name: "index_messages_on_worker_id"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -168,9 +215,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_13_024028) do
   add_foreign_key "activities", "organizations"
   add_foreign_key "activities", "tasks"
   add_foreign_key "activities", "workers"
+  add_foreign_key "comments", "organizations"
+  add_foreign_key "comments", "tasks"
+  add_foreign_key "comments", "workers"
+  add_foreign_key "conversation_participants", "conversations"
+  add_foreign_key "conversation_participants", "workers"
+  add_foreign_key "conversations", "organizations"
   add_foreign_key "documents", "documents", column: "parent_id"
   add_foreign_key "documents", "organizations"
   add_foreign_key "documents", "workers"
+  add_foreign_key "messages", "conversations"
+  add_foreign_key "messages", "organizations"
+  add_foreign_key "messages", "workers"
   add_foreign_key "setup_packages", "organizations"
   add_foreign_key "tasks", "organizations"
   add_foreign_key "tasks", "workers", column: "assignee_worker_id"

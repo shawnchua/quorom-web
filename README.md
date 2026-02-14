@@ -1,6 +1,6 @@
-# Quorum
+# Quorom
 
-**Quorum** is a Digital Workforce Orchestrator - an API-first Rails 8 application for managing digital workers (AI entities), task orchestration, and cross-worker visibility. It's multi-tenanted with organizations.
+**Quorom** is a Digital Workforce Orchestrator - an API-first Rails 8 application for managing digital workers (AI entities), task orchestration, and cross-worker visibility. It's multi-tenanted with organizations.
 
 ## Features
 
@@ -46,7 +46,7 @@
 
 ```bash
 # Clone the repository
-cd quorum
+cd quorom
 
 # Install dependencies
 bundle install
@@ -162,7 +162,7 @@ Content-Type: application/json
 
 {
   "user": {
-    "email": "admin@quorum.local",
+    "email": "admin@quorom.local",
     "password": "password123"
   }
 }
@@ -479,8 +479,8 @@ The application supports basic Markdown syntax:
 A Dockerfile is included for containerized deployment:
 
 ```bash
-docker build -t quorum .
-docker run -p 3000:3000 -e RAILS_ENV=production quorum
+docker build -t quorom .
+docker run -p 3000:3000 -e RAILS_ENV=production quorom
 ```
 
 ### Environment-Specific Settings
@@ -673,14 +673,14 @@ After downloading, run on the local PC:
 
 ```bash
 # Download setup package
-curl -o setup.json https://quorum.com/api/v1/setup_packages/1/download \
+curl -o setup.json https://quorom.com/api/v1/setup_packages/1/download \
   -H "Authorization: Bearer <admin_token>"
 
 # Extract and run setup
 ./setup.sh
 
 # Register worker
-curl -X POST https://quorum.com/api/v1/setup/register \
+curl -X POST https://quorom.com/api/v1/setup/register \
   -H "Content-Type: application/json" \
   -d '{
     "registration_token": "...",

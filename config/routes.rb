@@ -6,10 +6,10 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       # Worker Authentication (JWT)
-      namespace :auth do
-        post :authenticate, to: "auth#authenticate"
-        post :refresh, to: "auth#refresh"
-        delete :sign_out, to: "auth#sign_out"
+      namespace :auth, path: "auth" do
+        post :authenticate, to: "/api/v1/auth#authenticate"
+        post :refresh, to: "/api/v1/auth#refresh"
+        delete :sign_out, to: "/api/v1/auth#sign_out"
       end
 
       # Organizations
@@ -31,6 +31,12 @@ Rails.application.routes.draw do
           post :complete
           post :fail
         end
+        resources :comments, only: [:index, :create, :update, :destroy], controller: "comments"
+      end
+
+      # Conversations & Messages
+      resources :conversations, only: [:index, :show, :create] do
+        resources :messages, only: [:index, :create], controller: "messages"
       end
 
       # Documents (Markdown storage)

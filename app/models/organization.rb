@@ -6,6 +6,9 @@ class Organization < ApplicationRecord
   has_many :documents, dependent: :destroy
   has_many :templates, dependent: :destroy
   has_many :setup_packages, dependent: :destroy
+  has_many :comments, dependent: :destroy
+  has_many :conversations, dependent: :destroy
+  has_many :messages, dependent: :destroy
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/ }

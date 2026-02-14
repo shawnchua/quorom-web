@@ -1,5 +1,6 @@
 class Api::V1::AuthController < Api::V1::BaseController
   skip_before_action :authenticate_request, only: [:authenticate, :refresh]
+  skip_before_action :set_current_organization, only: [:authenticate, :refresh]
 
   # POST /api/v1/auth/authenticate
   def authenticate
@@ -14,7 +15,7 @@ class Api::V1::AuthController < Api::V1::BaseController
     end
 
     # Update worker status
-    worker.update!(status: "active") unless worker.active?
+    worker.update!(status: "active") unless worker.status == "active"
 
     # Generate JWT token
     token = JwtService.encode(

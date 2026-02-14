@@ -5,6 +5,10 @@ class Worker < ApplicationRecord
   has_many :assigned_tasks, class_name: "Task", foreign_key: "assignee_worker_id", dependent: :nullify
   has_many :activities, dependent: :destroy
   has_many :documents, dependent: :destroy
+  has_many :comments, dependent: :destroy
+  has_many :conversation_participants, dependent: :destroy
+  has_many :conversations, through: :conversation_participants
+  has_many :messages, dependent: :destroy
 
   ROLES = %w[admin operator executor viewer].freeze
   STATUSES = %w[active idle error offline].freeze
@@ -124,6 +128,23 @@ class Worker < ApplicationRecord
       metadata: metadata,
       organization: organization
     )
+  end
+
+  # Get all conversations for this worker, ordered by most recent activity
+  def conversations
+    Conversation.for_worker(self).recent
+  end
+
+  # Get or create a direct conversation with another worker
+  def direct_conversation_with(other_worker)
+    return nil unless other_worker.organization_id == organization_id
+
+    Conversation.joins(:conversation_participants)
+                .where(organization_id: organization_id)
+                .where(conversation_participants: { worker_id: [id, other_worker.id] })
+                .group("conversations.id")
+                .having("COUNT(DISTINCT conversation_participants.worker_id) = 2")
+                .first
   end
 
   private

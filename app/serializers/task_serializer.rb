@@ -42,4 +42,8 @@ class TaskSerializer
   attribute :due_soon do |task|
     task.due_soon?
   end
+
+  attribute :comments_count do |task|
+    task.comments.count
+  end
 end

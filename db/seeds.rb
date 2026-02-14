@@ -2,7 +2,7 @@
 # development, test). The code here should be idempotent so that it can be executed at any point in every environment.
 # The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
 
-puts "Seeding Quorum application..."
+puts "Seeding Quorom application..."
 
 # Create a demo organization
 org = Organization.find_or_create_by!(slug: "demo-org") do |o|
@@ -17,7 +17,7 @@ end
 puts "  ✓ Organization: #{org.name}"
 
 # Create admin user
-admin_user = User.find_or_create_by!(email: "admin@quorum.local") do |u|
+admin_user = User.find_or_create_by!(email: "admin@quorom.local") do |u|
   u.password = "password123"
   u.password_confirmation = "password123"
   u.role = "org_admin"
@@ -82,7 +82,7 @@ puts "    ✓ Folder: #{root_folder.title}"
 
 # Child documents
 documents_data = [
-  { title: "Getting Started", type: "knowledge_base", parent: root_folder, content: "# Getting Started\n\nWelcome to Quorum!\n\n## Quick Start\n\n1. Authenticate your worker\n2. Poll for tasks\n3. Execute and report\n\n## API Reference\n\nSee the documentation for details." },
+  { title: "Getting Started", type: "knowledge_base", parent: root_folder, content: "# Getting Started\n\nWelcome to Quorom!\n\n## Quick Start\n\n1. Authenticate your worker\n2. Poll for tasks\n3. Execute and report\n\n## API Reference\n\nSee the documentation for details." },
   { title: "Task Execution Guide", type: "knowledge_base", parent: root_folder, content: "# Task Execution Guide\n\nThis guide covers best practices for executing tasks.\n\n## Workflow\n\n1. **Claim** the task\n2. **Execute** the work\n3. **Report** completion\n\n### Error Handling\n\nAlways report failures with detailed error messages." },
   { title: "Daily Report - #{Date.today}", type: "report", parent: nil, content: "# Daily Report\n\n## Summary\n\nTasks completed: 5\nTasks pending: 3\n\n## Details\n\nAll systems operational." },
   { title: "Meeting Notes", type: "note", parent: nil, content: "# Team Meeting Notes\n\n**Attendees:** Orchestrator Alpha, Scheduler Beta\n\n## Agenda\n\n- Review task backlog\n- Discuss new features\n- Assign priorities\n\n## Action Items\n\n- [ ] Update documentation\n- [ ] Deploy new workers" }
