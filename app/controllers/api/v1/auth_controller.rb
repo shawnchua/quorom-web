@@ -1,8 +1,55 @@
 class Api::V1::AuthController < Api::V1::BaseController
-  skip_before_action :authenticate_request, only: [:authenticate, :refresh]
-  skip_before_action :set_current_organization, only: [:authenticate, :refresh]
+  skip_before_action :authenticate_request, only: [:authenticate, :refresh, :login]
+  skip_before_action :set_current_organization, only: [:authenticate, :refresh, :login]
 
-  # POST /api/v1/auth/authenticate
+  # POST /api/v1/auth/login (email/password authentication - humans only)
+  def login
+    worker = Worker.find_by(email: params[:email])
+
+    if worker.nil?
+      return render json: { error: "Invalid email or password" }, status: :unauthorized
+    end
+    
+    # Check if worker is AI agent trying to use password auth
+    if worker.ai_agent?
+      return render json: { error: "AI agents must use API key authentication" }, status: :forbidden
+    end
+
+    if !worker.valid_password?(params[:password])
+      return render json: { error: "Invalid email or password" }, status: :unauthorized
+    end
+
+    # Update worker status
+    worker.update!(status: "active") unless worker.status == "active"
+
+    # Generate JWT token
+    token = JwtService.encode(
+      worker_id: worker.id,
+      organization_id: worker.organization_id,
+      role: worker.role
+    )
+
+    refresh_token = JwtService.encode(
+      { worker_id: worker.id, type: "refresh" },
+      7.days.from_now
+    )
+
+    render json: {
+      token: token,
+      refresh_token: refresh_token,
+      expires_at: JwtService.expiration_time,
+      worker: {
+        id: worker.id,
+        name: worker.name,
+        role: worker.role,
+        email: worker.email,
+        organization_id: worker.organization_id,
+        worker_type: worker.worker_type
+      }
+    }
+  end
+
+  # POST /api/v1/auth/authenticate (API key authentication)
   def authenticate
     worker = Worker.find_by(id: params[:worker_id])
 
@@ -37,7 +84,8 @@ class Api::V1::AuthController < Api::V1::BaseController
         id: worker.id,
         name: worker.name,
         role: worker.role,
-        organization_id: worker.organization_id
+        organization_id: worker.organization_id,
+        worker_type: worker.worker_type
       }
     }
   end

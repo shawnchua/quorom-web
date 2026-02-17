@@ -1,5 +1,5 @@
 class Api::V1::WorkersController < Api::V1::BaseController
-  before_action :set_worker, only: [:show, :update, :destroy, :generate_api_key, :activities]
+  before_action :set_worker, only: [:show, :update, :destroy, :generate_api_key, :activities, :details]
   before_action :require_admin!, only: [:create, :destroy, :generate_api_key]
 
   # GET /api/v1/workers
@@ -74,6 +74,26 @@ class Api::V1::WorkersController < Api::V1::BaseController
     activities = activities.within_hours(params[:hours].to_i) if params[:hours].present?
 
     render_collection activities, ActivitySerializer
+  end
+
+  # GET /api/v1/workers/:id/details
+  def details
+    authorize @worker, :show?
+    render_json @worker, WorkerDetailSerializer
+  end
+
+  # PATCH /api/v1/workers/me/password
+  def change_password
+    if current_worker.change_password(
+      params[:current_password],
+      params[:new_password],
+      params[:new_password_confirmation]
+    )
+      current_worker.log_activity("password_changed", description: "Password updated successfully")
+      render json: { message: "Password updated successfully" }, status: :ok
+    else
+      render json: { errors: current_worker.errors.full_messages }, status: :unprocessable_entity
+    end
   end
 
   private

@@ -1,4 +1,7 @@
 class Worker < ApplicationRecord
+  # Include devise modules for password authentication
+  devise :database_authenticatable
+  
   belongs_to :organization
   belongs_to :setup_package, optional: true
   has_many :created_tasks, class_name: "Task", foreign_key: "creator_worker_id", dependent: :nullify
@@ -12,11 +15,19 @@ class Worker < ApplicationRecord
 
   ROLES = %w[admin operator executor viewer].freeze
   STATUSES = %w[active idle error offline].freeze
+  WORKER_TYPES = %w[human ai_agent].freeze
 
   validates :name, presence: true
   validates :role, inclusion: { in: ROLES }
   validates :status, inclusion: { in: STATUSES }
+  validates :worker_type, inclusion: { in: WORKER_TYPES }
   validates :api_key_hash, uniqueness: true, allow_nil: true
+  validates :email, uniqueness: { scope: :organization_id }, allow_blank: true
+  validates :password, length: { minimum: 6 }, allow_nil: true, on: :update
+  validates :password, length: { minimum: 6 }, on: :create, if: :password_required?
+  
+  # Ensure AI agents don't have passwords
+  validate :ai_agent_cannot_have_password
 
   before_validation :set_default_status, on: :create
 
@@ -41,6 +52,14 @@ class Worker < ApplicationRecord
 
   def viewer?
     role == "viewer"
+  end
+  
+  def human?
+    worker_type == "human"
+  end
+  
+  def ai_agent?
+    worker_type == "ai_agent"
   end
 
   def can_assign_tasks?
@@ -147,9 +166,36 @@ class Worker < ApplicationRecord
                 .first
   end
 
+  # Password change method
+  def change_password(current_password, new_password, new_password_confirmation)
+    unless valid_password?(current_password)
+      errors.add(:current_password, "is invalid")
+      return false
+    end
+
+    if new_password != new_password_confirmation
+      errors.add(:new_password_confirmation, "doesn't match Password")
+      return false
+    end
+
+    self.password = new_password
+    save
+  end
+
   private
 
   def set_default_status
     self.status ||= "idle"
+  end
+
+  def password_required?
+    return false if ai_agent? # AI agents never require passwords
+    encrypted_password.blank? || password.present?
+  end
+  
+  def ai_agent_cannot_have_password
+    if ai_agent? && encrypted_password.present?
+      errors.add(:base, "AI agents cannot have passwords")
+    end
   end
 end

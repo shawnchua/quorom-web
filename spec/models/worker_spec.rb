@@ -206,4 +206,72 @@ RSpec.describe Worker, type: :model do
       expect(activity.organization).to eq(worker.organization)
     end
   end
+
+  describe "password functionality" do
+    let(:worker) { create(:worker, password: 'password123') }
+
+    it "has a password field" do
+      expect(worker).to respond_to(:password)
+      expect(worker).to respond_to(:password_confirmation)
+    end
+
+    it "validates password length on create" do
+      worker = build(:worker, password: 'short')
+      expect(worker).not_to be_valid
+      expect(worker.errors[:password]).to include('is too short (minimum is 6 characters)')
+    end
+
+    it "validates password length on update when password is provided" do
+      worker.password = 'short'
+      expect(worker).not_to be_valid
+      expect(worker.errors[:password]).to include('is too short (minimum is 6 characters)')
+    end
+
+    it "allows nil password on update when not changing password" do
+      worker.update(name: 'New Name')
+      expect(worker).to be_valid
+    end
+
+    it "validates email uniqueness within organization" do
+      other_worker = build(:worker, email: worker.email, organization: worker.organization)
+      expect(other_worker).not_to be_valid
+      expect(other_worker.errors[:email]).to include('has already been taken')
+    end
+
+    it "allows same email in different organizations" do
+      other_org = create(:organization)
+      other_worker = build(:worker, email: worker.email, organization: other_org)
+      expect(other_worker).to be_valid
+    end
+
+    describe "#change_password" do
+      it "changes password with valid current password" do
+        result = worker.change_password('password123', 'newpassword', 'newpassword')
+        expect(result).to be true
+        expect(worker.valid_password?('newpassword')).to be true
+      end
+
+      it "fails with invalid current password" do
+        result = worker.change_password('wrongpassword', 'newpassword', 'newpassword')
+        expect(result).to be false
+        expect(worker.errors[:current_password]).to include('is invalid')
+      end
+
+      it "fails when new passwords don't match" do
+        result = worker.change_password('password123', 'newpassword', 'differentpassword')
+        expect(result).to be false
+        expect(worker.errors[:new_password_confirmation]).to include("doesn't match Password")
+      end
+    end
+
+    describe "#valid_password?" do
+      it "returns true for correct password" do
+        expect(worker.valid_password?('password123')).to be true
+      end
+
+      it "returns false for incorrect password" do
+        expect(worker.valid_password?('wrongpassword')).to be false
+      end
+    end
+  end
 end

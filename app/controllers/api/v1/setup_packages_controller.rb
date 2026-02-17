@@ -71,10 +71,10 @@ class Api::V1::SetupPackagesController < Api::V1::BaseController
     render json: {
       api_version: "v1",
       endpoints: {
-        base: api_v1_url,
-        auth: api_v1_auth_authenticate_url,
-        poll: api_v1_poll_updates_url,
-        register: api_v1_setup_register_url
+        base: "/api/v1",
+        auth: "/api/v1/auth/authenticate", 
+        poll: "/api/v1/poll/updates",
+        register: "/api/v1/setup/register"
       },
       features: {
         polling: true,

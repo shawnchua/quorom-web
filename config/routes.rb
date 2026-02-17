@@ -8,6 +8,7 @@ Rails.application.routes.draw do
       # Worker Authentication (JWT)
       namespace :auth, path: "auth" do
         post :authenticate, to: "/api/v1/auth#authenticate"
+        post :login, to: "/api/v1/auth#login"
         post :refresh, to: "/api/v1/auth#refresh"
         delete :sign_out, to: "/api/v1/auth#sign_out"
       end
@@ -20,6 +21,10 @@ Rails.application.routes.draw do
         member do
           post :generate_api_key
           get :activities
+          get :details
+        end
+        collection do
+          patch "me/password", to: "workers#change_password"
         end
       end
 
@@ -65,10 +70,8 @@ Rails.application.routes.draw do
       end
 
       # Setup endpoints (public for initial configuration)
-      namespace :setup do
-        get :config
-        post :register
-      end
+      get 'setup/config', to: 'setup_packages#config'
+      post 'setup/register', to: 'setup_packages#register'
 
       # Visibility (Cross-worker visibility)
       namespace :visibility do

@@ -16,29 +16,31 @@ org = Organization.find_or_create_by!(slug: "demo-org") do |o|
 end
 puts "  ✓ Organization: #{org.name}"
 
-# Create admin user
-admin_user = User.find_or_create_by!(email: "admin@quorom.local") do |u|
-  u.password = "password123"
-  u.password_confirmation = "password123"
-  u.role = "org_admin"
-  u.organization = org
-  u.confirmed_at = Time.current
+# Create admin worker with password (human)
+admin_worker = Worker.find_or_create_by!(email: "admin@quorom.local", organization: org) do |w|
+  w.name = "Admin Worker"
+  w.role = "admin"
+  w.status = "active"
+  w.worker_type = "human"
+  w.password = "password123"
+  w.password_confirmation = "password123"
+  w.capabilities = ["full_access"]
 end
-puts "  ✓ Admin User: #{admin_user.email} / password: password123"
+puts "  ✓ Admin Worker: #{admin_worker.email} / password: password123 (#{admin_worker.worker_type})"
 
-# Create sample workers
+# Create sample workers (AI agents)
 workers_data = [
-  { name: "Orchestrator Alpha", role: "admin", status: "active", capabilities: ["task_management", "user_management", "reporting"] },
-  { name: "Scheduler Beta", role: "operator", status: "active", capabilities: ["task_scheduling", "assignment"] },
-  { name: "Executor Gamma", role: "executor", status: "idle", capabilities: ["task_execution", "data_processing"] },
-  { name: "Monitor Delta", role: "viewer", status: "active", capabilities: ["monitoring", "reporting"] },
-  { name: "Agent Epsilon", role: "executor", status: "active", capabilities: ["task_execution", "web_scraping"] }
+  { name: "Orchestrator Alpha", role: "admin", status: "active", worker_type: "ai_agent", capabilities: ["task_management", "user_management", "reporting"] },
+  { name: "Scheduler Beta", role: "operator", status: "active", worker_type: "ai_agent", capabilities: ["task_scheduling", "assignment"] },
+  { name: "Executor Gamma", role: "executor", status: "idle", worker_type: "ai_agent", capabilities: ["task_execution", "data_processing"] },
+  { name: "Monitor Delta", role: "viewer", status: "active", worker_type: "ai_agent", capabilities: ["monitoring", "reporting"] },
+  { name: "Agent Epsilon", role: "executor", status: "active", worker_type: "ai_agent", capabilities: ["task_execution", "web_scraping"] }
 ]
 
 workers = workers_data.map do |worker_data|
   Worker.find_or_create_by!(name: worker_data[:name], organization: org) do |w|
     w.assign_attributes(worker_data)
-  end.tap { |w| puts "  ✓ Worker: #{w.name} (#{w.role})" }
+  end.tap { |w| puts "  ✓ Worker: #{w.name} (#{w.role}, #{w.worker_type})" }
 end
 
 # Generate API keys for workers
