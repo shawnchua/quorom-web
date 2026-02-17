@@ -32,7 +32,7 @@ gem "devise", "~> 4.9"
 gem "bcrypt", "~> 3.1"
 
 # JWT for API authentication
-gem "jwt", "~> 2.7"
+gem "jwt", "~> 3.1"
 
 # Auth0 OAuth support
 gem "omniauth", "~> 2.1"
