@@ -46,7 +46,7 @@ gem "pundit", "~> 2.3"
 gem "jsonapi-serializer", "~> 2.2"
 
 # Generate UUIDs
-gem "uuidtools", "~> 2.2"
+gem "uuidtools", "~> 3.0"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
