@@ -37,7 +37,7 @@ gem "jwt", "~> 2.7"
 # Auth0 OAuth support
 gem "omniauth", "~> 2.1"
 gem "omniauth-auth0", "~> 3.1"
-gem "omniauth-rails_csrf_protection", "~> 1.0"
+gem "omniauth-rails_csrf_protection", "~> 2.0"
 
 # Authorization
 gem "pundit", "~> 2.3"
