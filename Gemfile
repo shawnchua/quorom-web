@@ -28,7 +28,7 @@ gem "thruster", require: false
 gem "rack-cors"
 
 # Authentication
-gem "devise", "~> 4.9"
+gem "devise", "~> 5.0"
 gem "bcrypt", "~> 3.1"
 
 # JWT for API authentication
